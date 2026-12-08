@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { cleanRows, dashboard, loadData } from '../lib/data.js';
+
+const row = (date, service, requests, errors, extra = {}) => ({
+  date, service, region: 'test-1', requests, errors, p95_ms: 100, cost_usd: 10, ...extra
+});
+
+test('quarantines ambiguous labels, deduplicates, and preserves missing measurements', () => {
+  const base = row('2026-10-01', 'payments-api', 100, 2, { p95_ms: null, cost_usd: -3 });
+  const data = cleanRows([base, { ...base }, row('2026-10-02', 'payments-api', 100, 1),
+    row('2026-10-02', 'Payments-API', 9000, 1)]);
+  assert.equal(data.rows.length, 2);
+  assert.equal(data.rows[0].cost_usd, null);
+  assert.equal(data.rows[0].p95_ms, null);
+  assert.deepEqual([data.quality.duplicates, data.quality.ambiguousServiceRows,
+    data.quality.missingLatency, data.quality.invalidCost], [1, 1, 1, 1]);
+});
+
+test('uses request-weighted error rate and a complete 7-day comparison', () => {
+  const raw = [];
+  for (let i = 1; i <= 14; i++) {
+    const date = `2026-10-${String(i).padStart(2, '0')}`;
+    raw.push(row(date, 'search', i === 14 ? 900 : 100, i <= 7 ? 1 : i === 14 ? 90 : 5));
+  }
+  const result = dashboard(cleanRows(raw));
+  assert.equal(result.services[0].priorRate, 1);
+  assert.equal(result.services[0].recentRate, 120 / 1500 * 100);
+  assert.equal(result.services[0].changePp, 7);
+  assert.equal(result.summary.errorRate, 127 / 2200 * 100);
+  assert.equal(result.worsening.service, 'search');
+  assert.equal(dashboard(cleanRows(raw), { from: '2026-10-02' }).services[0].changePp, null);
+});
+
+test('real dataset keeps eight services and exposes its data quality counts', () => {
+  const data = loadData();
+  assert.equal(data.services.length, 8);
+  assert.equal(data.quality.usableRows, 239);
+  assert.equal(data.quality.missingServiceDays, 1);
+  assert.equal(dashboard(data, { service: 'search' }).services.length, 1);
+  assert.throws(() => dashboard(data, { service: 'missing' }), RangeError);
+  assert.throws(() => dashboard(data, { from: '2026-10-31', to: '2026-10-01' }), RangeError);
+});
