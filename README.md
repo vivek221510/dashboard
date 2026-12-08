@@ -2,6 +2,8 @@
 
 A small operations dashboard for the supplied 30-day service usage snapshot. It serves a plain HTML/CSS/JavaScript page and a Node.js API. No package install, build step, database, or environment variables are required.
 
+**Live demo:** https://service-pulse-ops-8f29b1.buoyantpetunia32.chatgpt.site
+
 ## Run
 
 Requires Node.js 20 or newer.
@@ -11,6 +13,8 @@ npm start
 ```
 
 Open `http://localhost:3000`. Set `PORT` if 3000 is already in use. Run checks with `npm test`.
+
+The hosted version runs the same data handling and endpoints in a Cloudflare Worker. `npm run build:site` produces its self-contained worker artifact from the checked-in data, page, and `lib/data.js`.
 
 ## API
 

@@ -1,7 +1,8 @@
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { dashboard, loadData } from './lib/data.js';
+import { dashboard } from './lib/data.js';
+import { loadData } from './lib/load.js';
 
 const data = loadData();
 const assets = new Map([

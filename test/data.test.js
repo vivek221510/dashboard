@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanRows, dashboard, loadData } from '../lib/data.js';
+import { cleanRows, dashboard } from '../lib/data.js';
+import { loadData } from '../lib/load.js';
 
 const row = (date, service, requests, errors, extra = {}) => ({
   date, service, region: 'test-1', requests, errors, p95_ms: 100, cost_usd: 10, ...extra

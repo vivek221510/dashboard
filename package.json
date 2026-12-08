@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "build:site": "node scripts/build-site.mjs"
   },
   "engines": { "node": ">=20" }
 }
