@@ -24,13 +24,17 @@ The hosted version runs the same data handling and endpoints in a Cloudflare Wor
 
 For example: `/api/usage?service=search&from=2026-10-20&to=2026-10-30`.
 
+## Morning workflow
+
+Start with the ranked service breakdown and the estimated excess failures. **Inspect service** or click a service name to see its daily requests, errors, rate, reported p95, and known cost. **Latest 14 days** gives one complete week-over-week window; **Full period** restores the 30-day view while keeping the service filter. The address bar retains service and date filters, and **Copy view link** shares the exact view. Browser back and forward restore prior views.
+
 ## How to read it
 
 Total requests, error rate, and known spend reflect the selected service and dates. Error rate is **sum of errors / sum of requests**, so high-volume days carry the correct weight. The page compares the latest seven calendar days in the selection with the seven before them. A service needs all 14 observations for a comparison.
 
 **Estimated excess failures** = latest-week errors − (latest-week requests × previous-week error rate). This adjusts for traffic volume and ranks services by the estimated number of extra failures attributable to the rate change. It is a comparison, not a count of known incident-related failures or an SLO breach. Negative values indicate fewer failures than the prior rate would predict. The impact panel sums positive estimates from comparable services. The headline points to the largest positive estimate; if none exists, it says so. The table also shows period error rate, recent change in percentage points, and the latest reported p95. Service p95s are never averaged into a misleading overall p95.
 
-The trend uses calendar dates. A missing service-day is displayed as a gap, never as a zero-error day. Data notes list the source issues and the treatment of each one.
+The trend uses calendar dates. A missing service-day is displayed as a gap, never as a zero-error day. For a complete pair of weeks with valid latency values, the impact panel also compares the **median of seven reported daily p95 values** in each week. This is a change in daily p95 reports, not an aggregated p95 across requests. Data notes list the source issues and the treatment of each one.
 
 The source is a historical snapshot ending 2026-10-30, so the page does not imply these are live metrics.
 

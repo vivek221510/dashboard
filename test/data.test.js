@@ -9,7 +9,8 @@ const row = (date, service, requests, errors, extra = {}) => ({
 
 test('quarantines ambiguous labels, deduplicates, and preserves missing measurements', () => {
   const base = row('2026-10-01', 'payments-api', 100, 2, { p95_ms: null, cost_usd: -3 });
-  const data = cleanRows([base, { ...base }, row('2026-10-02', 'payments-api', 100, 1),
+  const data = cleanRows([base, { cost_usd: -3, p95_ms: null, errors: 2, requests: 100,
+    region: 'test-1', service: 'payments-api', date: '2026-10-01' }, row('2026-10-02', 'payments-api', 100, 1),
     row('2026-10-02', 'Payments-API', 9000, 1)]);
   assert.equal(data.rows.length, 2);
   assert.equal(data.rows[0].cost_usd, null);
@@ -30,6 +31,8 @@ test('uses request-weighted error rate and a complete 7-day comparison', () => {
   assert.equal(result.services[0].changePp, 7);
   assert.equal(result.services[0].excessFailures, 105);
   assert.equal(result.positiveExcess, 105);
+  assert.equal(result.services[0].recentMedianP95, 100);
+  assert.equal(result.services[0].priorMedianP95, 100);
   assert.equal(result.summary.errorRate, 127 / 2200 * 100);
   assert.equal(result.worsening.service, 'search');
   assert.equal(dashboard(cleanRows(raw), { from: '2026-10-02' }).services[0].changePp, null);
@@ -43,9 +46,13 @@ test('real dataset keeps eight services and exposes its data quality counts', ()
   assert.equal(data.quality.issues.length, 6);
   const gateway = dashboard(data, { service: 'web-gateway' });
   assert.equal(gateway.daily.find(day => day.date === '2026-10-19').errorRate, null);
+  assert.equal(gateway.daily.find(day => day.date === '2026-10-19').p95Ms, null);
   assert.equal(gateway.services[0].changePp, null);
   assert.equal(gateway.services[0].excessFailures, null);
   assert.equal(dashboard(data, { service: 'search' }).services.length, 1);
+  assert.equal(dashboard(data, { service: 'search' }).services[0].recentMedianP95, 1102);
+  assert.equal(dashboard(data, { service: 'search' }).services[0].priorMedianP95, 264);
+  assert.equal(dashboard(data, { service: 'search' }).daily.find(day => day.date === '2026-10-09').costDays, 0);
   assert.throws(() => dashboard(data, { service: 'missing' }), RangeError);
   assert.throws(() => dashboard(data, { from: '2026-10-31', to: '2026-10-01' }), RangeError);
   assert.throws(() => dashboard(data, { from: '2026-09-30' }), RangeError);
