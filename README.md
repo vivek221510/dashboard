@@ -18,15 +18,19 @@ The hosted version runs the same data handling and endpoints in a Cloudflare Wor
 
 ## API
 
-- `GET /api/dashboard` returns summary metrics, daily error rate, service breakdown, week-over-week signal, and data quality counts.
+- `GET /api/dashboard` returns summary metrics, daily error rate, service breakdown, week-over-week impact, and data quality details.
 - `GET /api/usage` returns the cleaned daily records and data quality counts.
-- Both endpoints accept `service`, `from`, and `to` query parameters. Dates are inclusive ISO dates. Invalid filters return HTTP 400.
+- Both endpoints accept `service`, `from`, and `to` query parameters. Dates are inclusive ISO dates within the source period. Invalid filters return HTTP 400.
 
 For example: `/api/usage?service=search&from=2026-10-20&to=2026-10-30`.
 
 ## How to read it
 
-Total requests, error rate, and known spend reflect the selected service and dates. Error rate is **sum of errors / sum of requests**, so high-volume days carry the correct weight. The signal compares the latest seven available calendar days with the seven before them and only appears when a service has all 14 observations. A rise of at least 0.20 percentage points is flagged. The table lists service error rates for the selected period, recent change in percentage points, and each service's latest reported p95. Service p95s are never averaged into a misleading overall p95.
+Total requests, error rate, and known spend reflect the selected service and dates. Error rate is **sum of errors / sum of requests**, so high-volume days carry the correct weight. The page compares the latest seven calendar days in the selection with the seven before them. A service needs all 14 observations for a comparison.
+
+**Estimated excess failures** = latest-week errors − (latest-week requests × previous-week error rate). This adjusts for traffic volume and ranks services by the estimated number of extra failures attributable to the rate change. It is a comparison, not a count of known incident-related failures or an SLO breach. Negative values indicate fewer failures than the prior rate would predict. The impact panel sums positive estimates from comparable services. The headline points to the largest positive estimate; if none exists, it says so. The table also shows period error rate, recent change in percentage points, and the latest reported p95. Service p95s are never averaged into a misleading overall p95.
+
+The trend uses calendar dates. A missing service-day is displayed as a gap, never as a zero-error day. Data notes list the source issues and the treatment of each one.
 
 The source is a historical snapshot ending 2026-10-30, so the page does not imply these are live metrics.
 

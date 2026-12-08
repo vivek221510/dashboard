@@ -28,6 +28,8 @@ test('uses request-weighted error rate and a complete 7-day comparison', () => {
   assert.equal(result.services[0].priorRate, 1);
   assert.equal(result.services[0].recentRate, 120 / 1500 * 100);
   assert.equal(result.services[0].changePp, 7);
+  assert.equal(result.services[0].excessFailures, 105);
+  assert.equal(result.positiveExcess, 105);
   assert.equal(result.summary.errorRate, 127 / 2200 * 100);
   assert.equal(result.worsening.service, 'search');
   assert.equal(dashboard(cleanRows(raw), { from: '2026-10-02' }).services[0].changePp, null);
@@ -38,7 +40,20 @@ test('real dataset keeps eight services and exposes its data quality counts', ()
   assert.equal(data.services.length, 8);
   assert.equal(data.quality.usableRows, 239);
   assert.equal(data.quality.missingServiceDays, 1);
+  assert.equal(data.quality.issues.length, 6);
+  const gateway = dashboard(data, { service: 'web-gateway' });
+  assert.equal(gateway.daily.find(day => day.date === '2026-10-19').errorRate, null);
+  assert.equal(gateway.services[0].changePp, null);
+  assert.equal(gateway.services[0].excessFailures, null);
   assert.equal(dashboard(data, { service: 'search' }).services.length, 1);
   assert.throws(() => dashboard(data, { service: 'missing' }), RangeError);
   assert.throws(() => dashboard(data, { from: '2026-10-31', to: '2026-10-01' }), RangeError);
+  assert.throws(() => dashboard(data, { from: '2026-09-30' }), RangeError);
+});
+
+test('calendar gaps stay visible even if an entire date is absent from the source', () => {
+  const data = cleanRows([row('2026-10-01', 'search', 100, 1), row('2026-10-03', 'search', 100, 2)]);
+  assert.equal(data.quality.missingServiceDays, 1);
+  assert.equal(dashboard(data).daily.length, 3);
+  assert.equal(dashboard(data).daily[1].errorRate, null);
 });
