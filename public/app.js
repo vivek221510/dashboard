@@ -6,7 +6,7 @@ const day = value => new Intl.DateTimeFormat('en-US', { day: 'numeric', month: '
 const shortDay = value => new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`));
 const safe = value => String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 const rate = value => value === null ? '—' : `${value.toFixed(2)}%`;
-const change = value => value === null ? '—' : `${value > 0 ? '+' : ''}${value.toFixed(2)} pp`;
+const change = value => value === null ? '—' : Math.abs(value) < 0.005 ? '0.00 pp' : `${value > 0 ? '+' : ''}${value.toFixed(2)} pp`;
 let bounds;
 let pending;
 
@@ -66,11 +66,11 @@ function render(data) {
     : data.daily.length < 14 ? 'Choose at least 14 days for a complete week-over-week comparison.' : 'No complete comparison window increased by 0.20 percentage points or more.';
 
   renderChart(data.daily);
-  const rising = data.services.filter(service => service.changePp !== null && service.changePp > 0).length;
+  const rising = data.services.filter(service => service.changePp !== null && service.changePp >= 0.005).length;
   $('focus').innerHTML = `<div class="focus-number">${rising.toString().padStart(2, '0')}<span> / ${data.services.length.toString().padStart(2, '0')}</span></div><p>services with a higher error rate in the latest 7-day window</p><div class="focus-rule"></div><div class="focus-detail"><span>HIGHEST INCREASE</span><strong>${signal ? safe(signal.service) : 'No clear signal'}</strong><em>${signal ? change(signal.changePp) : '—'}</em></div>`;
 
   $('service-count').textContent = `${data.services.length} ${data.services.length === 1 ? 'SERVICE' : 'SERVICES'}`;
-  $('service-rows').innerHTML = data.services.map(item => `<tr><td><button class="service-link" type="button" data-service="${safe(item.service)}">${safe(item.service)}</button><span class="region">${safe(item.region ?? '—')}</span></td><td>${integer.format(item.requests)}</td><td><span class="rate-value">${rate(item.errorRate)}</span></td><td><span class="delta ${item.changePp === null ? 'neutral' : item.changePp > 0 ? 'up' : 'down'}">${change(item.changePp)}</span></td><td>${item.latestP95 === null ? '<span class="muted">—</span>' : `${integer.format(item.latestP95)} ms`}</td><td>${money.format(item.cost)}${item.costDays < item.days ? '<span class="incomplete" title="Some cost entries are missing or invalid">*</span>' : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">No records in this period</td></tr>';
+  $('service-rows').innerHTML = data.services.map(item => `<tr><td><button class="service-link" type="button" data-service="${safe(item.service)}">${safe(item.service)}</button><span class="region">${safe(item.region ?? '—')}</span></td><td>${integer.format(item.requests)}</td><td><span class="rate-value">${rate(item.errorRate)}</span></td><td><span class="delta ${item.changePp === null || Math.abs(item.changePp) < 0.005 ? 'neutral' : item.changePp > 0 ? 'up' : 'down'}">${change(item.changePp)}</span></td><td>${item.latestP95 === null ? '<span class="muted">—</span>' : `${integer.format(item.latestP95)} ms`}</td><td>${money.format(item.cost)}${item.costDays < item.days ? '<span class="incomplete" title="Some cost entries are missing or invalid">*</span>' : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">No records in this period</td></tr>';
   document.querySelectorAll('[data-service]').forEach(button => button.addEventListener('click', () => {
     $('service').value = button.dataset.service;
     load();
